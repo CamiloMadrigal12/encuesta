@@ -605,3 +605,143 @@ select {
   color: #111827;
   text-align: center;
 }
+.dashboard-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  padding: 40px;
+  border-radius: 28px;
+  margin-bottom: 30px;
+  color: white;
+}
+
+.dashboard-topbar h1 {
+  font-size: 3rem;
+  font-weight: 900;
+  margin-bottom: 10px;
+}
+
+.dashboard-topbar p {
+  opacity: .9;
+  font-size: 1.1rem;
+}
+
+.dashboard-actions {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.action-btn {
+  border: none;
+  border-radius: 14px;
+  padding: 14px 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s ease;
+  color: white;
+}
+
+.action-btn:hover {
+  transform: translateY(-3px);
+}
+
+.action-btn.blue {
+  background: #2563eb;
+}
+
+.action-btn.green {
+  background: #16a34a;
+}
+
+.action-btn.red {
+  background: #dc2626;
+}
+
+.dashboard-summary {
+  margin-bottom: 30px;
+}
+
+.summary-card {
+  background: white;
+  border-radius: 24px;
+  padding: 30px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.08);
+}
+
+.summary-card span {
+  display: block;
+  color: #6b7280;
+  margin-bottom: 10px;
+}
+
+.summary-card strong {
+  font-size: 4rem;
+  font-weight: 900;
+}
+
+.vertical-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(320px,1fr));
+  gap: 24px;
+}
+
+.chart-card {
+  background: white;
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.08);
+}
+
+.chart-card.large {
+  grid-column: span 2;
+}
+
+.chart-card h2 {
+  margin-bottom: 24px;
+  font-size: 1.2rem;
+}
+
+.vertical-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  min-height: 280px;
+  overflow-x: auto;
+  padding-bottom: 10px;
+}
+
+.vertical-bar-item {
+  min-width: 70px;
+  text-align: center;
+}
+
+.vertical-bar-item strong {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.vertical-bar-track {
+  height: 220px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.vertical-bar-fill {
+  width: 56px;
+  border-radius: 18px 18px 0 0;
+  transition: .3s ease;
+}
+
+.vertical-bar-item span {
+  display: block;
+  margin-top: 12px;
+  font-size: .85rem;
+  font-weight: 600;
+}

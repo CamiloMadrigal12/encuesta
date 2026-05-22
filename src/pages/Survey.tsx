@@ -21,6 +21,7 @@ const OTRO_PROYECTO = [
   { name: "Héctor Monsalve", photo: "/candidates/hector.jpeg" },
   { name: 'Jorge Alzate "Jorgito Nueva Era"', photo: "/candidates/jorge.jpeg" },
   { name: "Diego Echeverri", photo: "/candidates/diego.jpeg" },
+  { name: "Oscar Restrepo", photo: "/candidates/oscar.jpeg" },
 ];
 
 const PUBLIC_FIGURES = [...EQUIPO_ACTUAL, ...OTRO_PROYECTO].map((p) => p.name);
@@ -275,40 +276,49 @@ export default function Survey() {
               <input
                 type="radio"
                 name="corriente_politica"
-                checked={form.corriente_politica === "ninguno"}
-                onChange={() => setCorriente("ninguno")}
+                checked={form.corriente_politica === "Voto en Blanco"}
+                onChange={() => setCorriente("Voto en Blanco")}
               />
-              Ninguno.
+              Voto en Blanco.
             </label>
           </Question>
 
-          {candidatosDisponibles.length > 0 && (
-            <Question title="Seleccione el candidato por el cual votaría *">
-              <div className="candidate-grid">
-                {candidatosDisponibles.map((candidate) => (
-                  <button
-                    type="button"
-                    key={candidate.name}
-                    className={
-                      form.candidato_alcaldia === candidate.name
-                        ? "candidate-card selected"
-                        : "candidate-card"
-                    }
-                    onClick={() => setValue("candidato_alcaldia", candidate.name)}
-                  >
-                    <img
-                      src={candidate.photo}
-                      alt={candidate.name}
-                      onError={(e) => {
-                        e.currentTarget.src = "/candidates/oscar.jpeg";
-                      }}
-                    />
-                    <span>{candidate.name}</span>
-                  </button>
-                ))}
-              </div>
-            </Question>
-          )}
+         {candidatosDisponibles.length > 0 && (
+  <Question title="Seleccione el candidato por el cual votaría *">
+    <div className="candidate-grid">
+      {candidatosDisponibles.map((candidate) => (
+        <button
+          type="button"
+          key={candidate.name}
+          className={
+            form.candidato_alcaldia === candidate.name
+              ? "candidate-card selected"
+              : "candidate-card"
+          }
+          onClick={() =>
+            setValue("candidato_alcaldia", candidate.name)
+          }
+        >
+          <div className="candidate-image-wrapper">
+            <img
+              src={candidate.photo}
+              alt={candidate.name}
+              onError={(e) => {
+                e.currentTarget.src = "/candidates/oscar.jpeg";
+              }}
+            />
+          </div>
+
+          <div className="candidate-info">
+            <span className="candidate-name">
+              {candidate.name}
+            </span>
+          </div>
+        </button>
+      ))}
+    </div>
+  </Question>
+)}
 
           <Question title="7. De los siguientes nombres de la vida pública municipal, ¿a quiénes conoce o ha oído hablar de ellos? *">
             <details className="multi-dropdown">

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
-import Navbar from "../components/Navbar";
+import { LogOut, Download, RefreshCw } from "lucide-react";
 
 type ResponseRow = {
   id: string;
@@ -37,7 +37,11 @@ export default function Dashboard() {
       .channel("responses-realtime")
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "responses" },
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "responses",
+        },
         () => loadResponses()
       )
       .subscribe();
@@ -46,6 +50,64 @@ export default function Dashboard() {
       supabase.removeChannel(channel);
     };
   }, []);
+
+  const logout = async () => {
+    await supabase.auth.signOut();
+    window.location.href = "/";
+  };
+
+  const downloadCSV = () => {
+    const headers = [
+      "fecha",
+      "edad",
+      "genero",
+      "barrio",
+      "presidencial",
+      "aprueba_alcalde",
+      "imagen_alcalde",
+      "copacabana",
+      "confianza_alcaldia",
+      "corriente_politica",
+      "candidato_alcaldia",
+      "otro_candidato",
+      "conoce",
+      "percepcion_personas",
+    ];
+
+    const csvRows = rows.map((row) => {
+      const data = row.response_data || {};
+
+      return headers
+        .map((key) => {
+          const value =
+            key === "fecha"
+              ? row.created_at
+              : Array.isArray(data[key])
+              ? data[key].join(" | ")
+              : typeof data[key] === "object" && data[key] !== null
+              ? JSON.stringify(data[key])
+              : data[key] ?? "";
+
+          return `"${String(value).replace(/"/g, '""')}"`;
+        })
+        .join(",");
+    });
+
+    const csvContent = [headers.join(","), ...csvRows].join("\n");
+
+    const blob = new Blob([csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "encuestas-copacabana.csv";
+    link.click();
+
+    URL.revokeObjectURL(url);
+  };
 
   const stats = useMemo(() => {
     return {
@@ -60,67 +122,116 @@ export default function Dashboard() {
       confianza: countBy(rows, "confianza_alcaldia"),
       alcalde: countBy(rows, "candidato_alcaldia"),
       corriente: countBy(rows, "corriente_politica"),
-      conocidos: countArray(rows, "conoce"),
-      percepcion: countNested(rows, "percepcion_personas"),
     };
   }, [rows]);
 
   if (loading) {
     return (
-      <>
-        <Navbar title="Dashboard de métricas" />
-        <main className="dashboard-page">
-          <section className="dashboard-loading">Cargando métricas...</section>
-        </main>
-      </>
+      <main className="dashboard-page">
+        <div className="dashboard-loading">
+          Cargando dashboard...
+        </div>
+      </main>
     );
   }
 
   return (
-    <>
-      <Navbar title="Dashboard de métricas" />
+    <main className="dashboard-page">
+      <section className="dashboard-topbar">
+        <div>
+          <h1>Dashboard de métricas</h1>
+          <p>Comportamiento en tiempo real de la encuesta</p>
+        </div>
 
-      <main className="dashboard-page">
-        <section className="dashboard-hero">
-          <div>
-            <h1>Dashboard de métricas</h1>
-            <p>Comportamiento en tiempo real de la encuesta</p>
-          </div>
-
-          <button className="refresh-btn" onClick={loadResponses}>
+        <div className="dashboard-actions">
+          <button className="action-btn blue" onClick={loadResponses}>
+            <RefreshCw size={18} />
             Actualizar
           </button>
-        </section>
 
-        <section className="dashboard-summary">
-          <div className="summary-icon">👥</div>
+          <button className="action-btn green" onClick={downloadCSV}>
+            <Download size={18} />
+            Descargar Excel
+          </button>
 
-          <div>
-            <span>Total encuestas</span>
-            <strong>{stats.total}</strong>
-            <p>Encuestas registradas hasta el momento</p>
-          </div>
-        </section>
+          <button className="action-btn red" onClick={logout}>
+            <LogOut size={18} />
+            Cerrar sesión
+          </button>
+        </div>
+      </section>
 
-        <section className="vertical-chart-grid">
-          <VerticalBarChart title="Edad" data={toChartData(stats.edades)} color="#f59e0b" />
-          <VerticalBarChart title="Género" data={toChartData(stats.genero)} color="#ec4899" />
-          <VerticalBarChart title="Barrio / Vereda" data={toChartData(stats.barrios)} color="#22c55e" />
-          <VerticalBarChart title="Intención presidencial" data={toChartData(stats.presidencial)} color="#2563eb" />
-          <VerticalBarChart title="Aprobación alcalde" data={toChartData(stats.aprueba)} color="#7c3aed" />
-          <VerticalBarChart title="Imagen del alcalde" data={toChartData(stats.imagen)} color="#f97316" />
-          <VerticalBarChart title="Cosas en Copacabana" data={toChartData(stats.copacabana)} color="#06b6d4" />
-          <VerticalBarChart title="Confianza en la Alcaldía" data={toChartData(stats.confianza)} color="#8b5cf6" />
-        </section>
+      <section className="dashboard-summary">
+        <div className="summary-card">
+          <span>Total encuestas</span>
+          <strong>{stats.total}</strong>
+        </div>
+      </section>
 
-        <section className="vertical-chart-grid wide">
-          <VerticalBarChart title="Personas conocidas" data={toChartData(stats.conocidos)} color="#14b8a6" large />
-          <VerticalBarChart title="Percepción positiva / negativa" data={toChartData(stats.percepcion)} color="#22c55e" />
-          <VerticalBarChart title="Voto Alcaldía" data={toChartData(stats.alcalde)} color="#8b5cf6" large />
-          <VerticalBarChart title="Corriente política" data={toChartData(stats.corriente)} color="#3b82f6" large />
-        </section>
-      </main>
-    </>
+      <section className="vertical-chart-grid">
+        <VerticalBarChart
+          title="Edad"
+          data={toChartData(stats.edades)}
+          color="#8b5cf6"
+        />
+
+        <VerticalBarChart
+          title="Género"
+          data={toChartData(stats.genero)}
+          color="#ec4899"
+        />
+
+        <VerticalBarChart
+          title="Barrio / Vereda"
+          data={toChartData(stats.barrios)}
+          color="#22c55e"
+        />
+
+        <VerticalBarChart
+          title="Intención presidencial"
+          data={toChartData(stats.presidencial)}
+          color="#3b82f6"
+          large
+        />
+
+        <VerticalBarChart
+          title="Aprobación alcalde"
+          data={toChartData(stats.aprueba)}
+          color="#f97316"
+        />
+
+        <VerticalBarChart
+          title="Imagen alcalde"
+          data={toChartData(stats.imagen)}
+          color="#14b8a6"
+        />
+
+        <VerticalBarChart
+          title="Situación Copacabana"
+          data={toChartData(stats.copacabana)}
+          color="#eab308"
+        />
+
+        <VerticalBarChart
+          title="Confianza Alcaldía"
+          data={toChartData(stats.confianza)}
+          color="#6366f1"
+        />
+
+        <VerticalBarChart
+          title="Voto Alcaldía"
+          data={toChartData(stats.alcalde)}
+          color="#7c3aed"
+          large
+        />
+
+        <VerticalBarChart
+          title="Corriente política"
+          data={toChartData(stats.corriente)}
+          color="#06b6d4"
+        />
+      </section>
+    </main>
   );
 }
 
@@ -138,44 +249,40 @@ function VerticalBarChart({
   const maxValue = Math.max(...data.map((item) => item.value), 1);
 
   return (
-    <article className={large ? "chart-card-vertical large" : "chart-card-vertical"}>
-      <header className="chart-title-row">
-        <div className="chart-dot" style={{ backgroundColor: color }} />
-        <h2>{title}</h2>
-      </header>
+    <article className={large ? "chart-card large" : "chart-card"}>
+      <h2>{title}</h2>
 
       {data.length === 0 ? (
-        <p className="empty">Sin datos todavía.</p>
+        <p>Sin datos todavía.</p>
       ) : (
-        <>
-          <div className="vertical-bars">
-            {data.map((item) => {
-              const height = Math.max((item.value / maxValue) * 180, 8);
+        <div className="vertical-bars">
+          {data.map((item) => {
+            const height = Math.max(
+              (item.value / maxValue) * 220,
+              10
+            );
 
-              return (
-                <div className="vertical-bar-item" key={item.label}>
-                  <strong>{item.value}</strong>
+            return (
+              <div className="vertical-bar-item" key={item.label}>
+                <strong>{item.value}</strong>
 
-                  <div className="vertical-bar-track">
-                    <div
-                      className="vertical-bar-fill"
-                      style={{
-                        height: `${height}px`,
-                        background: `linear-gradient(180deg, ${color}, ${color}cc)`,
-                      }}
-                    />
-                  </div>
-
-                  <span title={item.label}>{shortLabel(item.label)}</span>
+                <div className="vertical-bar-track">
+                  <div
+                    className="vertical-bar-fill"
+                    style={{
+                      height: `${height}px`,
+                      background: color,
+                    }}
+                  />
                 </div>
-              );
-            })}
-          </div>
 
-          <div className="chart-total">
-            Total: {data.reduce((sum, item) => sum + item.value, 0)}
-          </div>
-        </>
+                <span title={item.label}>
+                  {shortLabel(item.label)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       )}
     </article>
   );
@@ -188,8 +295,8 @@ function toChartData(data: Record<string, number>): ChartItem[] {
 }
 
 function shortLabel(label: string) {
-  if (label.length <= 16) return label;
-  return `${label.slice(0, 14)}…`;
+  if (label.length <= 15) return label;
+  return label.slice(0, 12) + "...";
 }
 
 function countBy(rows: ResponseRow[], key: string) {
@@ -197,39 +304,10 @@ function countBy(rows: ResponseRow[], key: string) {
 
   rows.forEach((row) => {
     const value = row.response_data?.[key];
+
     if (!value) return;
+
     result[value] = (result[value] || 0) + 1;
-  });
-
-  return result;
-}
-
-function countArray(rows: ResponseRow[], key: string) {
-  const result: Record<string, number> = {};
-
-  rows.forEach((row) => {
-    const values = row.response_data?.[key];
-    if (!Array.isArray(values)) return;
-
-    values.forEach((value) => {
-      result[value] = (result[value] || 0) + 1;
-    });
-  });
-
-  return result;
-}
-
-function countNested(rows: ResponseRow[], key: string) {
-  const result: Record<string, number> = {};
-
-  rows.forEach((row) => {
-    const values = row.response_data?.[key];
-    if (!values || typeof values !== "object") return;
-
-    Object.entries(values).forEach(([person, perception]) => {
-      const label = `${person} - ${perception}`;
-      result[label] = (result[label] || 0) + 1;
-    });
   });
 
   return result;
