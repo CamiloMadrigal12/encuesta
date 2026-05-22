@@ -18,7 +18,8 @@ export const CANDIDATOS = [
   'Julián Machado',
   'Héctor Monsalve',
   'Óscar Restrepo',
-  'Diego Echeverri'
+  'Diego Echeverri',
+  'No conozco a Ninguno'
 ];
 
 export const PRESIDENTIALES = [
