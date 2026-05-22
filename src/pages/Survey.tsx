@@ -102,16 +102,16 @@ export default function Survey() {
     }));
   };
 
- const handleLogout = async () => {
-  const { error } = await supabase.auth.signOut();
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
 
-  if (error) {
-    setMessage("No se pudo cerrar sesión. Intenta nuevamente.");
-    return;
-  }
+    if (error) {
+      setMessage("No se pudo cerrar sesión. Intenta nuevamente.");
+      return;
+    }
 
-  window.location.href = "/";
-};
+    window.location.href = "/";
+  };
 
   const candidatosDisponibles =
     form.corriente_politica === "equipo_actual"
@@ -224,6 +224,7 @@ export default function Survey() {
         <Question title="Barrio / Vereda *">
           <select value={form.barrio} onChange={(e) => setValue("barrio", e.target.value)}>
             <option value="">Elige una opción</option>
+
             {BARRIOS_VEREDAS.map((barrio) => (
               <option key={barrio} value={barrio}>
                 {barrio}
@@ -234,33 +235,155 @@ export default function Survey() {
 
         <Question title="1. Se acerca la primera vuelta presidencial, ¿por cuál de los siguientes candidatos votaría? Elija solo uno. *">
           {PRESIDENTIAL.map((item) => (
-            <Radio key={item} name="presidencial" value={item} form={form} setValue={setValue} />
+            <Radio
+              key={item}
+              name="presidencial"
+              value={item}
+              form={form}
+              setValue={setValue}
+            />
           ))}
         </Question>
 
         <Question title="2. ¿Usted aprueba o desaprueba la forma en como Johnnatan Pineda está administrando el Municipio de Copacabana? *">
-          <Radio name="aprueba_alcalde" value="Aprueba" form={form} setValue={setValue} />
-          <Radio name="aprueba_alcalde" value="Desaprueba" form={form} setValue={setValue} />
+          <Radio
+            name="aprueba_alcalde"
+            value="Aprueba"
+            form={form}
+            setValue={setValue}
+          />
+
+          <Radio
+            name="aprueba_alcalde"
+            value="Desaprueba"
+            form={form}
+            setValue={setValue}
+          />
         </Question>
 
         <Question title="3. ¿Qué percepción tiene de la imagen del alcalde Johnnatan Pineda Agudelo? *">
-          <Radio name="imagen_alcalde" value="Positiva" form={form} setValue={setValue} />
-          <Radio name="imagen_alcalde" value="Negativa" form={form} setValue={setValue} />
+          <Radio
+            name="imagen_alcalde"
+            value="Positiva"
+            form={form}
+            setValue={setValue}
+          />
+
+          <Radio
+            name="imagen_alcalde"
+            value="Negativa"
+            form={form}
+            setValue={setValue}
+          />
         </Question>
 
         <Question title="4. Cree usted que las cosas en Copacabana están... *">
-          <Radio name="copacabana" value="Mejorando" form={form} setValue={setValue} />
-          <Radio name="copacabana" value="Empeorando" form={form} setValue={setValue} />
-          <Radio name="copacabana" value="Siguen igual" form={form} setValue={setValue} />
+          <Radio
+            name="copacabana"
+            value="Mejorando"
+            form={form}
+            setValue={setValue}
+          />
+
+          <Radio
+            name="copacabana"
+            value="Empeorando"
+            form={form}
+            setValue={setValue}
+          />
+
+          <Radio
+            name="copacabana"
+            value="Siguen igual"
+            form={form}
+            setValue={setValue}
+          />
         </Question>
 
         <Question title="5. Cree usted que la Alcaldía de Copacabana es una entidad: *">
-          <Radio name="confianza_alcaldia" value="Muy confiable" form={form} setValue={setValue} />
-          <Radio name="confianza_alcaldia" value="Confiable" form={form} setValue={setValue} />
-          <Radio name="confianza_alcaldia" value="Nada confiable" form={form} setValue={setValue} />
+          <Radio
+            name="confianza_alcaldia"
+            value="Muy confiable"
+            form={form}
+            setValue={setValue}
+          />
+
+          <Radio
+            name="confianza_alcaldia"
+            value="Confiable"
+            form={form}
+            setValue={setValue}
+          />
+
+          <Radio
+            name="confianza_alcaldia"
+            value="Nada confiable"
+            form={form}
+            setValue={setValue}
+          />
         </Question>
 
-        <Question title="6. Si las elecciones para la Alcaldía de Copacabana fueran el próximo mes, usted votaría por... *">
+        <Question title="6. De los siguientes nombres de la vida pública municipal, ¿a quiénes conoce o ha oído hablar de ellos? *">
+          <details className="multi-dropdown">
+            <summary>
+              {form.conoce.length > 0
+                ? `${form.conoce.length} seleccionados`
+                : "Seleccionar personas"}
+            </summary>
+
+            <div className="dropdown-options">
+              {PUBLIC_FIGURES.map((person) => (
+                <label key={person} className="option">
+                  <input
+                    type="checkbox"
+                    checked={form.conoce.includes(person)}
+                    onChange={() => toggleConoce(person)}
+                  />
+
+                  {person}
+                </label>
+              ))}
+            </div>
+          </details>
+        </Question>
+
+        {form.conoce.length > 0 && (
+          <Question title="7. De las personas que indicó conocer o haber oído hablar de ellas en la pregunta anterior, ¿de cuáles tiene una percepción positiva o negativa? *">
+            <div className="perception-list">
+              {form.conoce.map((person) => (
+                <div className="perception-row" key={person}>
+                  <strong>{person}</strong>
+
+                  <div className="perception-actions">
+                    <label>
+                      <input
+                        type="radio"
+                        name={`percepcion-${person}`}
+                        checked={form.percepcion_personas[person] === "Positiva"}
+                        onChange={() => setPercepcion(person, "Positiva")}
+                      />
+
+                      Positiva
+                    </label>
+
+                    <label>
+                      <input
+                        type="radio"
+                        name={`percepcion-${person}`}
+                        checked={form.percepcion_personas[person] === "Negativa"}
+                        onChange={() => setPercepcion(person, "Negativa")}
+                      />
+
+                      Negativa
+                    </label>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Question>
+        )}
+
+        <Question title="8. Si las elecciones para la Alcaldía de Copacabana fueran el próximo mes, usted votaría por... *">
           <label className="option">
             <input
               type="radio"
@@ -268,6 +391,7 @@ export default function Survey() {
               checked={form.corriente_politica === "equipo_actual"}
               onChange={() => setCorriente("equipo_actual")}
             />
+
             Un candidato del equipo del actual alcalde Johnnatan Pineda.
           </label>
 
@@ -278,6 +402,7 @@ export default function Survey() {
               checked={form.corriente_politica === "otro_proyecto"}
               onChange={() => setCorriente("otro_proyecto")}
             />
+
             Un candidato de otro proyecto político.
           </label>
 
@@ -288,6 +413,7 @@ export default function Survey() {
               checked={form.corriente_politica === "otro_cual"}
               onChange={() => setCorriente("otro_cual")}
             />
+
             Otro, ¿cuál?
           </label>
 
@@ -307,6 +433,7 @@ export default function Survey() {
               checked={form.corriente_politica === "Voto en Blanco"}
               onChange={() => setCorriente("Voto en Blanco")}
             />
+
             Voto en Blanco.
           </label>
         </Question>
@@ -344,66 +471,13 @@ export default function Survey() {
           </Question>
         )}
 
-        <Question title="7. De los siguientes nombres de la vida pública municipal, ¿a quiénes conoce o ha oído hablar de ellos? *">
-          <details className="multi-dropdown">
-            <summary>
-              {form.conoce.length > 0
-                ? `${form.conoce.length} seleccionados`
-                : "Seleccionar personas"}
-            </summary>
-
-            <div className="dropdown-options">
-              {PUBLIC_FIGURES.map((person) => (
-                <label key={person} className="option">
-                  <input
-                    type="checkbox"
-                    checked={form.conoce.includes(person)}
-                    onChange={() => toggleConoce(person)}
-                  />
-                  {person}
-                </label>
-              ))}
-            </div>
-          </details>
-        </Question>
-
-        {form.conoce.length > 0 && (
-          <Question title="8. De las personas que indicó conocer o haber oído hablar de ellas en la pregunta anterior, ¿de cuáles tiene una percepción positiva o negativa? *">
-            <div className="perception-list">
-              {form.conoce.map((person) => (
-                <div className="perception-row" key={person}>
-                  <strong>{person}</strong>
-
-                  <div className="perception-actions">
-                    <label>
-                      <input
-                        type="radio"
-                        name={`percepcion-${person}`}
-                        checked={form.percepcion_personas[person] === "Positiva"}
-                        onChange={() => setPercepcion(person, "Positiva")}
-                      />
-                      Positiva
-                    </label>
-
-                    <label>
-                      <input
-                        type="radio"
-                        name={`percepcion-${person}`}
-                        checked={form.percepcion_personas[person] === "Negativa"}
-                        onChange={() => setPercepcion(person, "Negativa")}
-                      />
-                      Negativa
-                    </label>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Question>
-        )}
-
         {message && <div className="survey-message">{message}</div>}
 
-        <button className="submit-button" onClick={submitSurvey} disabled={saving}>
+        <button
+          className="submit-button"
+          onClick={submitSurvey}
+          disabled={saving}
+        >
           {saving ? "Guardando..." : "Enviar encuesta"}
         </button>
       </section>
@@ -445,6 +519,7 @@ function Radio({
         checked={form[name] === value}
         onChange={() => setValue(name, value)}
       />
+
       {value}
     </label>
   );
