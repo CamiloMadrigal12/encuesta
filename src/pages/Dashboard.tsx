@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { LogOut, Download, RefreshCw } from "lucide-react";
@@ -25,9 +26,7 @@ export default function Dashboard() {
       .select("*")
       .order("created_at", { ascending: false });
 
-    if (!error && data) {
-      setRows(data);
-    }
+    if (!error && data) setRows(data);
 
     setLoading(false);
   };
@@ -230,14 +229,7 @@ export default function Dashboard() {
           large
         />
 
-        {Object.entries(stats.percepcionPersonas).map(([person, values]) => (
-          <VerticalBarChart
-            key={person}
-            title={`Percepción de ${person}`}
-            data={toChartData(values)}
-            color="#ef4444"
-          />
-        ))}
+        <PerceptionChart data={stats.percepcionPersonas} />
       </section>
     </main>
   );
@@ -285,6 +277,72 @@ function VerticalBarChart({
               </div>
             );
           })}
+        </div>
+      )}
+    </article>
+  );
+}
+
+function PerceptionChart({
+  data,
+}: {
+  data: Record<string, Record<string, number>>;
+}) {
+  const items = Object.entries(data)
+    .map(([person, values]) => ({
+      person,
+      positiva: values["Positiva"] || 0,
+      negativa: values["Negativa"] || 0,
+    }))
+    .sort((a, b) => b.positiva + b.negativa - (a.positiva + a.negativa));
+
+  const maxValue = Math.max(...items.flatMap((i) => [i.positiva, i.negativa]), 1);
+
+  return (
+    <article className="chart-card large">
+      <h2>Percepción de figuras públicas</h2>
+
+      {items.length === 0 ? (
+        <p className="empty">Sin datos todavía.</p>
+      ) : (
+        <div className="comparison-chart">
+          {items.map((item) => (
+            <div className="comparison-row" key={item.person}>
+              <div className="comparison-name">{item.person}</div>
+
+              <div className="comparison-bars">
+                <div className="comparison-group">
+                  <span className="comparison-value">{item.positiva}</span>
+
+                  <div className="comparison-track">
+                    <div
+                      className="comparison-fill positive"
+                      style={{
+                        width: `${(item.positiva / maxValue) * 100}%`,
+                      }}
+                    />
+                  </div>
+
+                  <small>Positiva</small>
+                </div>
+
+                <div className="comparison-group">
+                  <span className="comparison-value">{item.negativa}</span>
+
+                  <div className="comparison-track">
+                    <div
+                      className="comparison-fill negative"
+                      style={{
+                        width: `${(item.negativa / maxValue) * 100}%`,
+                      }}
+                    />
+                  </div>
+
+                  <small>Negativa</small>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </article>
@@ -348,9 +406,7 @@ function countNested(rows: ResponseRow[], key: string) {
       const personLabel = formatLabel(String(person));
       const perceptionLabel = formatLabel(String(perception));
 
-      if (!result[personLabel]) {
-        result[personLabel] = {};
-      }
+      if (!result[personLabel]) result[personLabel] = {};
 
       result[personLabel][perceptionLabel] =
         (result[personLabel][perceptionLabel] || 0) + 1;
@@ -361,9 +417,7 @@ function countNested(rows: ResponseRow[], key: string) {
 }
 
 function formatNestedObject(value: any) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return "";
-  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return "";
 
   return Object.entries(value)
     .map(([person, perception]) => `${person}: ${perception}`)
