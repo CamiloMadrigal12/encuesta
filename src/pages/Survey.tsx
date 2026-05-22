@@ -2,6 +2,8 @@ import { useState } from "react";
 import { supabase } from "../lib/supabase";
 import { BARRIOS_VEREDAS } from "../data/barrios";
 
+const NO_CONOCE = "No conozco a ninguno";
+
 const EQUIPO_ACTUAL = [
   { name: 'Ferney Muñoz Roldán "Fercho"', photo: "/candidates/fercho.jpeg" },
   { name: 'Carlos Gómez Yarce "Cabeto"', photo: "/candidates/cabeto.jpeg" },
@@ -23,7 +25,11 @@ const OTRO_PROYECTO = [
   { name: "Óscar Restrepo", photo: "/candidates/oscar.jpeg" },
 ];
 
-const PUBLIC_FIGURES = [...EQUIPO_ACTUAL, ...OTRO_PROYECTO].map((p) => p.name);
+const PUBLIC_FIGURES = [
+  ...EQUIPO_ACTUAL.map((p) => p.name),
+  ...OTRO_PROYECTO.map((p) => p.name),
+  NO_CONOCE,
+];
 
 const PRESIDENTIAL = [
   "Iván Cepeda",
@@ -74,9 +80,19 @@ export default function Survey() {
     setForm((prev) => {
       const exists = prev.conoce.includes(name);
 
+      if (name === NO_CONOCE) {
+        return {
+          ...prev,
+          conoce: exists ? [] : [NO_CONOCE],
+          percepcion_personas: {},
+        };
+      }
+
+      const conoceSinNinguno = prev.conoce.filter((x) => x !== NO_CONOCE);
+
       const conoce = exists
-        ? prev.conoce.filter((x) => x !== name)
-        : [...prev.conoce, name];
+        ? conoceSinNinguno.filter((x) => x !== name)
+        : [...conoceSinNinguno, name];
 
       const percepcion = { ...prev.percepcion_personas };
 
@@ -112,6 +128,8 @@ export default function Survey() {
 
     window.location.href = "/";
   };
+
+  const noConoceNinguno = form.conoce.includes(NO_CONOCE);
 
   const candidatosDisponibles =
     form.corriente_politica === "equipo_actual"
@@ -152,8 +170,10 @@ export default function Survey() {
       return false;
     }
 
-    for (const person of form.conoce) {
-      if (!form.percepcion_personas[person]) return false;
+    if (!noConoceNinguno) {
+      for (const person of form.conoce) {
+        if (!form.percepcion_personas[person]) return false;
+      }
     }
 
     return true;
@@ -235,92 +255,30 @@ export default function Survey() {
 
         <Question title="1. Se acerca la primera vuelta presidencial, ¿por cuál de los siguientes candidatos votaría? Elija solo uno. *">
           {PRESIDENTIAL.map((item) => (
-            <Radio
-              key={item}
-              name="presidencial"
-              value={item}
-              form={form}
-              setValue={setValue}
-            />
+            <Radio key={item} name="presidencial" value={item} form={form} setValue={setValue} />
           ))}
         </Question>
 
         <Question title="2. ¿Usted aprueba o desaprueba la forma en como Johnnatan Pineda está administrando el Municipio de Copacabana? *">
-          <Radio
-            name="aprueba_alcalde"
-            value="Aprueba"
-            form={form}
-            setValue={setValue}
-          />
-
-          <Radio
-            name="aprueba_alcalde"
-            value="Desaprueba"
-            form={form}
-            setValue={setValue}
-          />
+          <Radio name="aprueba_alcalde" value="Aprueba" form={form} setValue={setValue} />
+          <Radio name="aprueba_alcalde" value="Desaprueba" form={form} setValue={setValue} />
         </Question>
 
         <Question title="3. ¿Qué percepción tiene de la imagen del alcalde Johnnatan Pineda Agudelo? *">
-          <Radio
-            name="imagen_alcalde"
-            value="Positiva"
-            form={form}
-            setValue={setValue}
-          />
-
-          <Radio
-            name="imagen_alcalde"
-            value="Negativa"
-            form={form}
-            setValue={setValue}
-          />
+          <Radio name="imagen_alcalde" value="Positiva" form={form} setValue={setValue} />
+          <Radio name="imagen_alcalde" value="Negativa" form={form} setValue={setValue} />
         </Question>
 
         <Question title="4. Cree usted que las cosas en Copacabana están... *">
-          <Radio
-            name="copacabana"
-            value="Mejorando"
-            form={form}
-            setValue={setValue}
-          />
-
-          <Radio
-            name="copacabana"
-            value="Empeorando"
-            form={form}
-            setValue={setValue}
-          />
-
-          <Radio
-            name="copacabana"
-            value="Siguen igual"
-            form={form}
-            setValue={setValue}
-          />
+          <Radio name="copacabana" value="Mejorando" form={form} setValue={setValue} />
+          <Radio name="copacabana" value="Empeorando" form={form} setValue={setValue} />
+          <Radio name="copacabana" value="Siguen igual" form={form} setValue={setValue} />
         </Question>
 
         <Question title="5. Cree usted que la Alcaldía de Copacabana es una entidad: *">
-          <Radio
-            name="confianza_alcaldia"
-            value="Muy confiable"
-            form={form}
-            setValue={setValue}
-          />
-
-          <Radio
-            name="confianza_alcaldia"
-            value="Confiable"
-            form={form}
-            setValue={setValue}
-          />
-
-          <Radio
-            name="confianza_alcaldia"
-            value="Nada confiable"
-            form={form}
-            setValue={setValue}
-          />
+          <Radio name="confianza_alcaldia" value="Muy confiable" form={form} setValue={setValue} />
+          <Radio name="confianza_alcaldia" value="Confiable" form={form} setValue={setValue} />
+          <Radio name="confianza_alcaldia" value="Nada confiable" form={form} setValue={setValue} />
         </Question>
 
         <Question title="6. De los siguientes nombres de la vida pública municipal, ¿a quiénes conoce o ha oído hablar de ellos? *">
@@ -347,7 +305,7 @@ export default function Survey() {
           </details>
         </Question>
 
-        {form.conoce.length > 0 && (
+        {form.conoce.length > 0 && !noConoceNinguno && (
           <Question title="7. De las personas que indicó conocer o haber oído hablar de ellas en la pregunta anterior, ¿de cuáles tiene una percepción positiva o negativa? *">
             <div className="perception-list">
               {form.conoce.map((person) => (
@@ -473,11 +431,7 @@ export default function Survey() {
 
         {message && <div className="survey-message">{message}</div>}
 
-        <button
-          className="submit-button"
-          onClick={submitSurvey}
-          disabled={saving}
-        >
+        <button className="submit-button" onClick={submitSurvey} disabled={saving}>
           {saving ? "Guardando..." : "Enviar encuesta"}
         </button>
       </section>
