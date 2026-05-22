@@ -25,7 +25,7 @@ body {
   background: white;
   border-radius: 16px;
   padding: 32px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
 }
 
 .login-card h1,
@@ -37,6 +37,7 @@ body {
 .text-input,
 select {
   width: 100%;
+  box-sizing: border-box;
   padding: 12px;
   border: 1px solid #d1d5db;
   border-radius: 10px;
@@ -67,8 +68,35 @@ select {
   font-size: 14px;
 }
 
+/* ENCUESTA */
+
 .survey-page {
   padding: 32px 16px;
+}
+
+.survey-topbar {
+  max-width: 920px;
+  margin: 0 auto 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  padding: 34px;
+  border-radius: 28px;
+  color: white;
+}
+
+.survey-topbar h1 {
+  font-size: 34px;
+  font-weight: 900;
+  margin: 0 0 8px;
+}
+
+.survey-topbar p {
+  margin: 0;
+  opacity: 0.9;
+  font-size: 16px;
 }
 
 .survey-header,
@@ -362,7 +390,7 @@ select {
   background: white;
   border-radius: 24px;
   padding: 30px;
-  box-shadow: 0 10px 30px rgba(0,0,0,.08);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
 }
 
 .summary-card span {
@@ -389,7 +417,7 @@ select {
   background: white;
   border-radius: 24px;
   padding: 24px;
-  box-shadow: 0 10px 30px rgba(0,0,0,.08);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
 }
 
 .chart-card.large,
@@ -455,10 +483,24 @@ select {
   color: #6b7280;
 }
 
+/* RESPONSIVE */
+
 @media (max-width: 760px) {
   .survey-container,
-  .survey-header {
+  .survey-header,
+  .survey-topbar {
     max-width: 100%;
+  }
+
+  .survey-topbar,
+  .dashboard-topbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .survey-topbar h1,
+  .dashboard-topbar h1 {
+    font-size: 30px;
   }
 
   .candidate-grid {
@@ -472,11 +514,6 @@ select {
 
   .candidate-name {
     font-size: 14px;
-  }
-
-  .dashboard-topbar {
-    flex-direction: column;
-    align-items: flex-start;
   }
 
   .chart-card.large,

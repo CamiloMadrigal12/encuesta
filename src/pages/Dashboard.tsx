@@ -18,6 +18,8 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
 
   const loadResponses = async () => {
+    setLoading(true);
+
     const { data, error } = await supabase
       .from("responses")
       .select("*")
@@ -77,25 +79,31 @@ export default function Dashboard() {
     const csvRows = rows.map((row) => {
       const data = row.response_data || {};
 
-      return headers
-        .map((key) => {
-          const value =
-            key === "fecha"
-              ? row.created_at
-              : Array.isArray(data[key])
-              ? data[key].join(" | ")
-              : typeof data[key] === "object" && data[key] !== null
-              ? JSON.stringify(data[key])
-              : data[key] ?? "";
+      const exportData: Record<string, string> = {
+        fecha: row.created_at || "",
+        edad: data.edad || "",
+        genero: data.genero || "",
+        barrio: data.barrio || "",
+        presidencial: data.presidencial || "",
+        aprueba_alcalde: data.aprueba_alcalde || "",
+        imagen_alcalde: data.imagen_alcalde || "",
+        copacabana: data.copacabana || "",
+        confianza_alcaldia: data.confianza_alcaldia || "",
+        corriente_politica: formatCorriente(data.corriente_politica),
+        candidato_alcaldia: data.candidato_alcaldia || "",
+        otro_candidato: data.otro_candidato || "",
+        conoce: Array.isArray(data.conoce) ? data.conoce.join(" | ") : "",
+        percepcion_personas: formatNestedObject(data.percepcion_personas),
+      };
 
-          return `"${String(value).replace(/"/g, '""')}"`;
-        })
+      return headers
+        .map((key) => `"${String(exportData[key] ?? "").replace(/"/g, '""')}"`)
         .join(",");
     });
 
     const csvContent = [headers.join(","), ...csvRows].join("\n");
 
-    const blob = new Blob([csvContent], {
+    const blob = new Blob(["\uFEFF" + csvContent], {
       type: "text/csv;charset=utf-8;",
     });
 
@@ -122,15 +130,15 @@ export default function Dashboard() {
       confianza: countBy(rows, "confianza_alcaldia"),
       alcalde: countBy(rows, "candidato_alcaldia"),
       corriente: countBy(rows, "corriente_politica"),
+      conoce: countArray(rows, "conoce"),
+      percepcionPersonas: countNested(rows, "percepcion_personas"),
     };
   }, [rows]);
 
   if (loading) {
     return (
       <main className="dashboard-page">
-        <div className="dashboard-loading">
-          Cargando dashboard...
-        </div>
+        <div className="dashboard-loading">Cargando dashboard...</div>
       </main>
     );
   }
@@ -169,23 +177,11 @@ export default function Dashboard() {
       </section>
 
       <section className="vertical-chart-grid">
-        <VerticalBarChart
-          title="Edad"
-          data={toChartData(stats.edades)}
-          color="#8b5cf6"
-        />
+        <VerticalBarChart title="Edad" data={toChartData(stats.edades)} color="#8b5cf6" />
 
-        <VerticalBarChart
-          title="Género"
-          data={toChartData(stats.genero)}
-          color="#ec4899"
-        />
+        <VerticalBarChart title="Género" data={toChartData(stats.genero)} color="#ec4899" />
 
-        <VerticalBarChart
-          title="Barrio / Vereda"
-          data={toChartData(stats.barrios)}
-          color="#22c55e"
-        />
+        <VerticalBarChart title="Barrio / Vereda" data={toChartData(stats.barrios)} color="#22c55e" />
 
         <VerticalBarChart
           title="Intención presidencial"
@@ -200,11 +196,7 @@ export default function Dashboard() {
           color="#f97316"
         />
 
-        <VerticalBarChart
-          title="Imagen alcalde"
-          data={toChartData(stats.imagen)}
-          color="#14b8a6"
-        />
+        <VerticalBarChart title="Imagen alcalde" data={toChartData(stats.imagen)} color="#14b8a6" />
 
         <VerticalBarChart
           title="Situación Copacabana"
@@ -230,6 +222,22 @@ export default function Dashboard() {
           data={toChartData(stats.corriente)}
           color="#06b6d4"
         />
+
+        <VerticalBarChart
+          title="Personas que conoce o ha oído hablar"
+          data={toChartData(stats.conoce)}
+          color="#10b981"
+          large
+        />
+
+        {Object.entries(stats.percepcionPersonas).map(([person, values]) => (
+          <VerticalBarChart
+            key={person}
+            title={`Percepción de ${person}`}
+            data={toChartData(values)}
+            color="#ef4444"
+          />
+        ))}
       </section>
     </main>
   );
@@ -253,14 +261,11 @@ function VerticalBarChart({
       <h2>{title}</h2>
 
       {data.length === 0 ? (
-        <p>Sin datos todavía.</p>
+        <p className="empty">Sin datos todavía.</p>
       ) : (
         <div className="vertical-bars">
           {data.map((item) => {
-            const height = Math.max(
-              (item.value / maxValue) * 220,
-              10
-            );
+            const height = Math.max((item.value / maxValue) * 220, 10);
 
             return (
               <div className="vertical-bar-item" key={item.label}>
@@ -276,9 +281,7 @@ function VerticalBarChart({
                   />
                 </div>
 
-                <span title={item.label}>
-                  {shortLabel(item.label)}
-                </span>
+                <span title={item.label}>{shortLabel(item.label)}</span>
               </div>
             );
           })}
@@ -290,13 +293,11 @@ function VerticalBarChart({
 
 function toChartData(data: Record<string, number>): ChartItem[] {
   return Object.entries(data)
-    .map(([label, value]) => ({ label, value }))
+    .map(([label, value]) => ({
+      label: formatLabel(label),
+      value,
+    }))
     .sort((a, b) => b.value - a.value);
-}
-
-function shortLabel(label: string) {
-  if (label.length <= 15) return label;
-  return label.slice(0, 12) + "...";
 }
 
 function countBy(rows: ResponseRow[], key: string) {
@@ -305,10 +306,93 @@ function countBy(rows: ResponseRow[], key: string) {
   rows.forEach((row) => {
     const value = row.response_data?.[key];
 
-    if (!value) return;
+    if (!value || Array.isArray(value) || typeof value === "object") return;
 
-    result[value] = (result[value] || 0) + 1;
+    const label = formatLabel(String(value));
+
+    result[label] = (result[label] || 0) + 1;
   });
 
   return result;
+}
+
+function countArray(rows: ResponseRow[], key: string) {
+  const result: Record<string, number> = {};
+
+  rows.forEach((row) => {
+    const values = row.response_data?.[key];
+
+    if (!Array.isArray(values)) return;
+
+    values.forEach((value) => {
+      if (!value) return;
+
+      const label = formatLabel(String(value));
+
+      result[label] = (result[label] || 0) + 1;
+    });
+  });
+
+  return result;
+}
+
+function countNested(rows: ResponseRow[], key: string) {
+  const result: Record<string, Record<string, number>> = {};
+
+  rows.forEach((row) => {
+    const values = row.response_data?.[key];
+
+    if (!values || typeof values !== "object" || Array.isArray(values)) return;
+
+    Object.entries(values).forEach(([person, perception]) => {
+      const personLabel = formatLabel(String(person));
+      const perceptionLabel = formatLabel(String(perception));
+
+      if (!result[personLabel]) {
+        result[personLabel] = {};
+      }
+
+      result[personLabel][perceptionLabel] =
+        (result[personLabel][perceptionLabel] || 0) + 1;
+    });
+  });
+
+  return result;
+}
+
+function formatNestedObject(value: any) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return "";
+  }
+
+  return Object.entries(value)
+    .map(([person, perception]) => `${person}: ${perception}`)
+    .join(" | ");
+}
+
+function formatCorriente(value: string) {
+  const labels: Record<string, string> = {
+    equipo_actual: "Equipo del actual alcalde",
+    otro_proyecto: "Otro proyecto político",
+    otro_cual: "Otro candidato",
+    "Voto en Blanco": "Voto en Blanco",
+  };
+
+  return labels[value] || value || "";
+}
+
+function formatLabel(label: string) {
+  const labels: Record<string, string> = {
+    equipo_actual: "Equipo del actual alcalde",
+    otro_proyecto: "Otro proyecto político",
+    otro_cual: "Otro candidato",
+    "Voto en Blanco": "Voto en Blanco",
+  };
+
+  return labels[label] || label;
+}
+
+function shortLabel(label: string) {
+  if (label.length <= 15) return label;
+  return label.slice(0, 12) + "...";
 }
