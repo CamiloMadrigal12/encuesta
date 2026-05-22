@@ -102,9 +102,16 @@ export default function Survey() {
     }));
   };
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-  };
+ const handleLogout = async () => {
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    setMessage("No se pudo cerrar sesión. Intenta nuevamente.");
+    return;
+  }
+
+  window.location.href = "/";
+};
 
   const candidatosDisponibles =
     form.corriente_politica === "equipo_actual"
