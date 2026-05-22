@@ -21,7 +21,7 @@ const OTRO_PROYECTO = [
   { name: "Héctor Monsalve", photo: "/candidates/hector.jpeg" },
   { name: 'Jorge Alzate "Jorgito Nueva Era"', photo: "/candidates/jorge.jpeg" },
   { name: "Diego Echeverri", photo: "/candidates/diego.jpeg" },
-  { name: "Oscar Restrepo", photo: "/candidates/oscar.jpeg" },
+{ name: "Óscar Restrepo", photo: "/candidates/oscar.jpeg" },
 ];
 
 const PUBLIC_FIGURES = [...EQUIPO_ACTUAL, ...OTRO_PROYECTO].map((p) => p.name);
