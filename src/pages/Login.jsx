@@ -2,7 +2,7 @@ import { useState } from "react";
 import { supabase } from "../lib/supabase";
 
 export default function Login() {
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -10,32 +10,47 @@ export default function Login() {
   const onLogin = async () => {
     setErrorMsg("");
 
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanUsername = username
+      .trim()
+      .toLowerCase();
 
-    if (!cleanEmail || !password) {
-      setErrorMsg("Escribe tu correo y contraseña.");
+    if (!cleanUsername || !password) {
+      setErrorMsg("Escribe tu usuario y contraseña.");
       return;
     }
+
+    // El usuario escribe, por ejemplo:
+    // admin
+    //
+    // Supabase recibe internamente:
+    // admin@encuesta.local
+    const internalEmail = `${cleanUsername}@encuesta.local`;
 
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: cleanEmail,
-        password,
-      });
+      const { data, error } =
+        await supabase.auth.signInWithPassword({
+          email: internalEmail,
+          password,
+        });
 
       if (error) {
         throw error;
       }
 
       if (!data.user) {
-        throw new Error("No se encontró el usuario.");
+        throw new Error(
+          "No se encontró el usuario."
+        );
       }
 
-      const { data: profile, error: profileError } = await supabase
+      const {
+        data: profile,
+        error: profileError,
+      } = await supabase
         .from("profiles")
-        .select("*")
+        .select("id, full_name, email, role")
         .eq("id", data.user.id)
         .maybeSingle();
 
@@ -43,27 +58,67 @@ export default function Login() {
         throw profileError;
       }
 
-      console.log("PROFILE:", profile);
+      if (!profile) {
+        await supabase.auth.signOut();
 
-      const role = profile?.role?.trim();
-
-      if (role === "admin") {
-        window.location.href = "/dashboard";
-      } else if (role === "metrics") {
-        window.location.href = "/dashboard";
-      } else if (role === "survey_user") {
-        window.location.href = "/survey";
-      } else {
-        console.log("ROLE RECIBIDO:", role);
-        throw new Error("El usuario no tiene un rol válido.");
+        throw new Error(
+          "El usuario no tiene un perfil configurado."
+        );
       }
+
+      const role = profile.role
+        ?.trim()
+        .toLowerCase();
+
+      if (
+        role === "admin" ||
+        role === "metrics"
+      ) {
+        window.location.href = "/dashboard";
+        return;
+      }
+
+      if (role === "survey_user") {
+        window.location.href = "/survey";
+        return;
+      }
+
+      await supabase.auth.signOut();
+
+      throw new Error(
+        "El usuario no tiene un rol válido."
+      );
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : "Error desconocido";
+        err instanceof Error
+          ? err.message
+          : "Error desconocido.";
 
-      setErrorMsg(message);
+      const cleanMessage =
+        message.toLowerCase();
+
+      if (
+        cleanMessage.includes(
+          "invalid login credentials"
+        )
+      ) {
+        setErrorMsg(
+          "Usuario o contraseña incorrectos."
+        );
+      } else {
+        setErrorMsg(message);
+      }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (
+      e.key === "Enter" &&
+      !loading
+    ) {
+      onLogin();
     }
   };
 
@@ -72,26 +127,48 @@ export default function Login() {
       <section className="login-card">
         <h1>Encuesta Copacabana</h1>
 
-        <p>Ingresa con tu usuario autorizado</p>
+        <p>
+          Ingresa con tu usuario autorizado
+        </p>
 
         <input
-          type="email"
-          placeholder="Correo"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          type="text"
+          placeholder="Usuario"
+          autoComplete="username"
+          value={username}
+          onChange={(e) =>
+            setUsername(e.target.value)
+          }
+          onKeyDown={handleKeyDown}
+          disabled={loading}
         />
 
         <input
           type="password"
           placeholder="Contraseña"
+          autoComplete="current-password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) =>
+            setPassword(e.target.value)
+          }
+          onKeyDown={handleKeyDown}
+          disabled={loading}
         />
 
-        {errorMsg && <div className="error">{errorMsg}</div>}
+        {errorMsg && (
+          <div className="error">
+            {errorMsg}
+          </div>
+        )}
 
-        <button onClick={onLogin} disabled={loading}>
-          {loading ? "Entrando..." : "Entrar"}
+        <button
+          type="button"
+          onClick={onLogin}
+          disabled={loading}
+        >
+          {loading
+            ? "Entrando..."
+            : "Entrar"}
         </button>
       </section>
     </main>
