@@ -1115,3 +1115,61 @@ body {
 .db-people-row .db-split {
   margin: 0;
 }
+
+
+/* Admin · encuestadores */
+
+.enc-admin {
+  display: grid;
+  gap: 16px;
+}
+
+.enc-form {
+  display: grid;
+  grid-template-columns: 2fr 1.4fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.enc-msg {
+  margin-top: 12px;
+}
+
+.enc-list {
+  display: grid;
+  gap: 2px;
+}
+
+.enc-row {
+  display: grid;
+  grid-template-columns: 1fr 90px 150px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--sv-line);
+  font-size: 14px;
+}
+
+.enc-headrow {
+  font-size: 12px;
+  color: var(--sv-muted);
+}
+
+.enc-row > span:last-child {
+  text-align: right;
+}
+
+.enc-borrar.confirmar {
+  border-color: #b91c1c;
+  color: #b91c1c;
+}
+
+@media (max-width: 600px) {
+  .enc-form {
+    grid-template-columns: 1fr;
+  }
+
+  .enc-row {
+    grid-template-columns: 1fr 70px 120px;
+  }
+}
