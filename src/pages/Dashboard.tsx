@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
+import Encuestadores from "./Encuestadores";
 import {
   CANDIDATOS,
   TEMAS_COPACABANA,
@@ -71,6 +72,9 @@ export default function Dashboard() {
   const [errorMsg, setErrorMsg] = useState("");
   const [barrio, setBarrio] = useState("");
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
+  const [view, setView] = useState<"resultados" | "encuestadores">(
+    "resultados"
+  );
 
   // ---------------------------------------------
   // ACCESO: solo admin y metrics
@@ -411,6 +415,20 @@ export default function Dashboard() {
               <button
                 type="button"
                 className="db-btn"
+                onClick={() =>
+                  setView(
+                    view === "resultados" ? "encuestadores" : "resultados"
+                  )
+                }
+              >
+                {view === "resultados" ? "Encuestadores" : "Ver resultados"}
+              </button>
+            )}
+
+            {role === "admin" && view === "resultados" && (
+              <button
+                type="button"
+                className="db-btn"
                 onClick={downloadCSV}
                 disabled={total === 0}
               >
@@ -430,6 +448,10 @@ export default function Dashboard() {
       </header>
 
       <main className="db-container">
+        {view === "encuestadores" && role === "admin" ? (
+          <Encuestadores />
+        ) : (
+        <>
         {/* ENCABEZADO */}
         <div className="db-head">
           <div>
@@ -629,6 +651,8 @@ export default function Dashboard() {
               </Card>
             </div>
           </>
+        )}
+        </>
         )}
       </main>
     </div>

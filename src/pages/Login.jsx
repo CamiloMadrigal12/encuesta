@@ -10,12 +10,19 @@ export default function Login() {
   const onLogin = async () => {
     setErrorMsg("");
 
+    // El encuestador entra con su nombre, por ejemplo
+    // "José Pérez" -> jose.perez@encuesta.local
+    // (misma conversión que hace public.usuario_desde_nombre en Supabase).
     const cleanUsername = username
       .trim()
-      .toLowerCase();
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, ".")
+      .replace(/^\.+|\.+$/g, "");
 
     if (!cleanUsername || !password) {
-      setErrorMsg("Escribe tu usuario y contraseña.");
+      setErrorMsg("Escribe tu nombre y contraseña.");
       return;
     }
 
@@ -103,7 +110,7 @@ export default function Login() {
         )
       ) {
         setErrorMsg(
-          "Usuario o contraseña incorrectos."
+          "Nombre o contraseña incorrectos."
         );
       } else {
         setErrorMsg(message);
@@ -128,12 +135,12 @@ export default function Login() {
         <h1>Encuesta Copacabana</h1>
 
         <p>
-          Ingresa con tu usuario autorizado
+          Ingresa con tu nombre y contraseña
         </p>
 
         <input
           type="text"
-          placeholder="Usuario"
+          placeholder="Nombre (ej. José Pérez)"
           autoComplete="username"
           value={username}
           onChange={(e) =>
